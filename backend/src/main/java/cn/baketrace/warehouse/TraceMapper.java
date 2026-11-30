@@ -18,7 +18,8 @@ public interface TraceMapper {
         public String onHand() { return stock.stripTrailingZeros().toPlainString(); }
     }
 
-    record Edge(long inputLotId, String inputLotNo, long outputLotId, String outputLotNo,
+    record Edge(long inputLotId, String inputLotNo, String inputItemName,
+                long outputLotId, String outputLotNo, String outputItemName,
                 String documentNo, int lineNo, @JsonIgnore BigDecimal used, String unit) {
         @JsonProperty("quantity")
         public String quantity() { return used.stripTrailingZeros().toPlainString(); }
@@ -35,11 +36,12 @@ public interface TraceMapper {
             FROM lot l JOIN item i ON i.id=l.item_id LEFT JOIN receipt r ON r.lot_id=l.id
             """;
     String EDGE_SELECT = """
-            SELECT inp.id AS input_id, inp.lot_no AS input_no, outp.id AS output_id, outp.lot_no AS output_no,
+            SELECT inp.id AS input_id, inp.lot_no AS input_no, i.name AS input_item_name,
+                   outp.id AS output_id, outp.lot_no AS output_no, oi.name AS output_item_name,
                    p.document_no, pi.line_no, pi.quantity, i.unit
             FROM prod_input pi JOIN production p ON p.id=pi.production_id
             JOIN lot inp ON inp.id=pi.input_lot_id JOIN item i ON i.id=inp.item_id
-            JOIN lot outp ON outp.id=p.output_lot_id
+            JOIN lot outp ON outp.id=p.output_lot_id JOIN item oi ON oi.id=outp.item_id
             """;
     String IDS = "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>";
 

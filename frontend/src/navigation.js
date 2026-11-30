@@ -15,21 +15,39 @@ export const workspaces = {
 export const categoryLabels = { RAW: '原料', SEMI: '半成品', FINISHED: '成品' }
 export const recallHref = number => '#/recalls/' + encodeURIComponent(number)
 export const taskHref = id => '#/tasks/' + encodeURIComponent(id)
-export function documentHref(type, number, line) {
-  return '#/documents/' + type + '/' + encodeURIComponent(number) + (line ? '?line=' + encodeURIComponent(line) : '')
+export function investigationHref({ id, pair, roots = [], target }) {
+  const query = new URLSearchParams()
+  if (!id && pair) { query.set('a', pair[0]); query.set('b', pair[1]) }
+  if (roots.length) query.set('roots', roots.join(','))
+  if (roots.length && target) query.set('target', target)
+  return '#/investigation' + (id ? '/' + encodeURIComponent(id) : '') + (query.size ? '?' + query : '')
+}
+export function documentHref(type, number, line, from) {
+  const params = new URLSearchParams()
+  if (line) params.set('line', line)
+  if (from) params.set('from', from)
+  return '#/documents/' + type + '/' + encodeURIComponent(number) + (params.size ? '?' + params : '')
 }
 export function readRoute() {
   const [path, search] = location.hash.replace(/^#\/?/, '').split('?')
   const parts = path.split('/')
+  const query = new URLSearchParams(search)
   if (!path) return { type: 'home' }
+  if (parts[0] === 'investigation' && (parts.length === 1 || (parts.length === 2 && /^\d+$/.test(parts[1])))) {
+    const ids = key => (query.get(key) || '').split(',').filter(x => /^[1-9]\d*$/.test(x)).map(Number)
+    return {type:'investigation', number:parts[1], href:location.hash, pair:[query.get('a'),query.get('b')],
+      roots:ids('roots'), target:Number(query.get('target')) || null}
+  }
   if (parts.length === 1 && Object.hasOwn(labels, parts[0])) return { type: parts[0] }
   try {
-    if (parts.length === 2 && ['recalls', 'tasks', 'investigation'].includes(parts[0]) && parts[1]) {
+    if (parts.length === 2 && ['recalls', 'tasks'].includes(parts[0]) && parts[1]) {
       return { type: parts[0], number: decodeURIComponent(parts[1]) }
     }
     if (parts.length === 3 && parts[0] === 'documents' && Object.hasOwn(operations, parts[1]) && parts[2]) {
-      const line = Number(new URLSearchParams(search).get('line'))
-      return { type: parts[1], documentNo: decodeURIComponent(parts[2]), line: line > 0 ? line : null }
+      const line = Number(query.get('line'))
+      const from = query.get('from') || ''
+      return { type: parts[1], documentNo: decodeURIComponent(parts[2]), line: line > 0 ? line : null,
+        from: /^#\/investigation(?:\/\d+)?(?:\?[^#\s]*)?$/.test(from) ? from : null }
     }
   } catch { return null }
   return null

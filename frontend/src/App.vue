@@ -71,14 +71,14 @@ onUnmounted(() => { window.removeEventListener('hashchange', navigate); window.r
   <main v-else class="shell" :class="{ 'case-main': current?.type === 'investigation' && !current.documentNo, 'recall-main': current?.type === 'recalls' && current.number }">
     <template v-if="allowed">
       <div class="page-heading">
-        <a v-if="current.documentNo || (current.number && current.type !== 'investigation')" class="back-link" :href="'#/' + navKey">← {{ labels[navKey] }}</a>
+        <a v-if="current.documentNo || (current.number && current.type !== 'investigation')" class="back-link" data-testid="return-to-workspace" :href="(current.documentNo && user.role === 'QUALITY' && current.from) || ('#/' + navKey)">← {{ labels[navKey] }}</a>
         <h1>{{ title }}</h1>
         <p v-if="current.documentNo || (operations[current.type] && !current.number)">{{ current.documentNo || operations[current.type].help }}</p>
       </div>
       <KeepAlive :key="user.username" :max="12">
         <DocumentDetail v-if="current.documentNo" :type="current.type" :number="current.documentNo" :line="current.line" />
         <TransactionPage v-else-if="operations[current.type]" :key="current.type" :type="current.type" />
-        <InvestigationPage v-else-if="current.type === 'investigation'" :number="current.number" />
+        <InvestigationPage v-else-if="current.type === 'investigation'" :route="current" />
         <RecallPage v-else-if="current.type === 'recalls'" :number="current.number" :role="user.role" />
         <StoreComplaints v-else-if="current.type === 'complaints'" />
         <StoreTasks v-else :number="current.number" />

@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,6 +41,8 @@ class TraceCasesTest {
             assertThat(path).extracting(TraceMapper.Edge::documentNo).containsExactly("P-F","P-A");
             assertThat(path.get(0).lineNo()).isEqualTo(1);
             assertThat(path.get(0).quantity()).isEqualTo("2.125");
+            assertThat(path).extracting(TraceMapper.Edge::inputItemName).containsExactly("黄油", "奶油馅");
+            assertThat(path).extracting(TraceMapper.Edge::outputItemName).containsExactly("奶油馅", "奶油蛋糕");
         });
         var none = trace.compare("CAKE-A", "CAKE-X");
         assertThat(none.common()).isEmpty();
@@ -52,6 +56,20 @@ class TraceCasesTest {
         var east = preview.stores().stream().filter(s -> s.storeId()==1 && s.lotId()==121).toList();
         assertThat(east).extracting(TraceMapper.StoreQuantity::quantity).containsExactly("6");
         assertThatThrownBy(() -> trace.preview("CAKE-A","CAKE-B",List.of(103L))).isInstanceOf(ApiProblem.class);
+    }
+
+    @Test
+    @Transactional
+    void distinctLotsOfTheSameItemRemainIndividuallySelectable(@Autowired JdbcTemplate sql) {
+        sql.update("INSERT INTO lot (id,item_id,lot_no,on_hand,status) VALUES (104,1,'RAW-B2',5,'OPEN')");
+        sql.update("INSERT INTO receipt (lot_id,receipt_no,quantity,source_ref,request_id) VALUES (104,'R-B2',7,'PO-B2','R-B2')");
+        sql.update("INSERT INTO prod_input (production_id,line_no,input_lot_id,quantity) VALUES (202,3,104,1),(203,3,104,1)");
+        var common = trace.compare("CAKE-A", "CAKE-B").common().stream()
+                .filter(c -> c.lot().itemName().equals("黄油")).map(c -> c.lot().lotNo()).toList();
+        assertThat(common).containsExactlyInAnyOrder("RAW-B", "RAW-B2");
+        var onlySecond = trace.preview("CAKE-A", "CAKE-B", List.of(104L));
+        assertThat(onlySecond.affected()).extracting(e -> e.lot().lotNo())
+                .containsExactlyInAnyOrder("RAW-B2", "CAKE-A", "CAKE-B");
     }
 
     @Test

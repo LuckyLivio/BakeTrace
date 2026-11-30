@@ -53,7 +53,11 @@ def prepare(prefix):
         complaints.append(existing or shop.call("/complaints", {"lotNo":lot(batch), "shipLineId":line["shipLineId"],
                                                                  "description":note}))
     investigation = qc.call("/investigations", {"complaintAId": complaints[0]["id"], "complaintBId": complaints[1]["id"]})
-    return {"prefix":prefix, "investigationId":investigation["id"], "complaints":complaints}
+    lots = {}
+    for code in ("CR01", "CK02", "B17", "F03", "CA03", "CA04"):
+        [stored] = warehouse.call("/lots?" + urlencode({"lotNo": lot(code)}))
+        lots[code] = stored["lotNo"]
+    return {"prefix": prefix, "investigationId": investigation["id"], "lots": lots, "complaints": complaints}
 
 
 if __name__ == "__main__":
