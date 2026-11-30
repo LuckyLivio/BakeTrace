@@ -27,7 +27,11 @@ def require_docker():
         (["docker", "compose", "version"], "请启用 Docker Compose 插件。"),
         (["docker", "info", "--format", "{{.ServerVersion}}"], "请启动 Docker Desktop 或本机 Docker Engine。"),
     ]:
-        if subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        try:
+            result = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(hint) from None
+        if result.returncode:
             raise RuntimeError(hint)
 
 
@@ -114,8 +118,8 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=5175, help="本机网页端口，默认 5175")
     parser.add_argument("--stop", action="store_true", help="停止该目录对应的演示服务，保留数据")
     options = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,24}", options.prefix):
-        parser.error("前缀限 1 至 24 个英文字母、数字、下划线或短横线")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{0,24}", options.prefix):
+        parser.error("前缀最多 24 个英文字母、数字、下划线或短横线")
     if not 1 <= options.port <= 65535:
         parser.error("端口须在 1 到 65535 之间")
     try:
