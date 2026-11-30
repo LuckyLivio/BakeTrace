@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa", "spring.datasource.password="
 })
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(WarehouseTestSession.class)
 class DocumentReadApiTest {
     @Autowired MockMvc http;
 
@@ -30,7 +31,7 @@ class DocumentReadApiTest {
     void sourceNumbersLeadToPostedDocumentsIncludingSeparateLinesForTheSameLot() throws Exception {
         http.perform(get("/api/output-items")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].category").value("SEMI"))
-                .andExpect(jsonPath("$[1].name").value("奶油蛋糕")).andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$[1].name").value("奶油蛋糕")).andExpect(jsonPath("$.length()").value(4));
         http.perform(get("/api/stores")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[1].id").value(2)).andExpect(jsonPath("$[1].name").value("西店"));
         http.perform(get("/api/lots").param("lotNo", "READ-B")).andExpect(status().isOk())

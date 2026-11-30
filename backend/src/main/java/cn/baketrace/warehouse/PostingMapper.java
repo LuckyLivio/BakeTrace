@@ -27,6 +27,12 @@ public interface PostingMapper {
     @Select("SELECT id, category, unit FROM item WHERE id = #{id} AND category IN ('SEMI', 'FINISHED')")
     OutputItem outputItem(long id);
 
+    @Select("""
+            SELECT r.document_no FROM recall_lot rl JOIN recall r ON r.id = rl.recall_id
+            WHERE rl.lot_id = #{id} ORDER BY r.id LIMIT 1
+            """)
+    String firstRecallForLot(long id);
+
     @Select("SELECT COUNT(*) FROM store WHERE id = #{id}")
     int countStore(long id);
 

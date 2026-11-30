@@ -1,27 +1,13 @@
 """在运行中的 BakeTrace 上建独立 QA 批次，核验两个出库请求对最后一件货的争用。"""
 
-import json
 import os
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
-from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 from uuid import uuid4
-
-
-def api(path, payload=None):
-    url = os.getenv("API_BASE", "http://127.0.0.1:8080/api") + path
-    data = json.dumps(payload).encode() if payload is not None else None
-    request = Request(url, data=data, headers={"Content-Type": "application/json"})
-    try:
-        response = urlopen(request, timeout=20)
-    except HTTPError as error:
-        response = error
-    with response:
-        return response.status, json.load(response)
+from demo_api import Client
 
 
 def expect(status_response, expected):
@@ -32,6 +18,7 @@ def expect(status_response, expected):
 
 
 def main():
+    api = Client("warehouse").send
     db = urlsplit(os.environ["DB_URL"].removeprefix("jdbc:"))
     mysql = [os.getenv("MYSQL_BIN", "mysql"), "--no-defaults", "--protocol=TCP",
              "-h", db.hostname, "-P", str(db.port or 3306), "-u", os.environ["DB_USER"],

@@ -95,6 +95,9 @@ public class PostingService {
             if (lot == null) {
                 throw ApiProblem.invalid("LOT_NOT_FOUND", "找不到批号 " + line.lotNo());
             }
+            if (!"OPEN".equals(lot.status())) {
+                throw ApiProblem.frozen(lot.lotNo(), mapper.firstRecallForLot(lot.id()));
+            }
             if (use == Use.SHIPMENT && !"FINISHED".equals(lot.category())) {
                 throw ApiProblem.invalid("INVALID_LOT_CATEGORY", "批号 " + lot.lotNo() + " 不是成品，无法出库");
             }
@@ -102,9 +105,6 @@ public class PostingService {
                 throw ApiProblem.invalid("INVALID_LOT_CATEGORY", "投料批号 " + lot.lotNo() + " 须为原料或半成品");
             }
             verifyFinishedUnit(lot.category(), lot.unit());
-            if (!"OPEN".equals(lot.status())) {
-                throw ApiProblem.conflict("LOT_FROZEN", "批号 " + lot.lotNo() + " 已冻结");
-            }
             if (use == Use.SHIPMENT || "件".equals(lot.unit())) {
                 requirePieces(line.quantity(), "批号 " + lot.lotNo() + " 的数量");
             }

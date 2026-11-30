@@ -3,8 +3,9 @@ import { ref, watch } from 'vue'
 import { requestJson } from './api.js'
 import { operations } from './navigation.js'
 
-const props = defineProps({ type: { type: String, required: true }, number: { type: String, required: true } })
+const props = defineProps({ type: { type: String, required: true }, number: { type: String, required: true }, line: Number })
 const document = ref(null)
+const detailPanel = ref(null)
 const error = ref('')
 const copying = ref('')
 let latestRequest = 0
@@ -21,6 +22,12 @@ async function load() {
   }
 }
 watch(() => [props.type, props.number], load, { immediate: true })
+watch([document, () => props.line], () => {
+  const row = detailPanel.value?.querySelector('tr.highlighted')
+  if (!row?.isConnected) return
+  const box = row.getBoundingClientRect()
+  if (box.top < 0 || box.bottom > window.innerHeight) row.scrollIntoView({block:'center'})
+}, {flush:'post'})
 
 async function copyLink() {
   try {
@@ -33,7 +40,7 @@ async function copyLink() {
 </script>
 
 <template>
-  <section class="panel detail-panel" aria-labelledby="detail-title">
+  <section ref="detailPanel" class="panel detail-panel" aria-labelledby="detail-title">
     <div class="panel-heading">
       <h2 id="detail-title">{{ operations[type].name }}原始记录</h2>
       <button type="button" class="secondary compact" @click="copyLink">复制单据链接</button>
@@ -56,7 +63,7 @@ async function copyLink() {
       <div class="table-viewport">
         <table class="line-table detail-table">
           <thead><tr><th scope="col">行号</th><th scope="col">批号</th><th scope="col">品种</th><th scope="col">数量</th></tr></thead>
-          <tbody><tr v-for="line in document.lines" :key="line.lineNo"><td>{{ line.lineNo }}</td><td>{{ line.lotNo }}</td><td>{{ line.itemName }}</td><td>{{ line.quantity }} {{ line.unit }}</td></tr></tbody>
+          <tbody><tr v-for="row in document.lines" :key="row.lineNo" :class="{ highlighted: row.lineNo === line }"><td>{{ row.lineNo }}</td><td>{{ row.lotNo }}</td><td>{{ row.itemName }}</td><td>{{ row.quantity }} {{ row.unit }}</td></tr></tbody>
         </table>
       </div>
     </template>

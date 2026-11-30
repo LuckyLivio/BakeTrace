@@ -3,23 +3,34 @@ export const operations = {
   production: { title: '生产投料', name: '生产单', help: '登记本次生产的实际投料批次、耗用量和产出。' },
   shipment: { title: '仓库出库', name: '出库单', help: '选择收货门店，按实际发出的成品批次逐行登记。' }
 }
-
-export const categoryLabels = { RAW: '原料', SEMI: '半成品', FINISHED: '成品' }
-
-export function documentHref(type, number) {
-  return '#/documents/' + type + '/' + encodeURIComponent(number)
+export const labels = {
+  ...Object.fromEntries(Object.entries(operations).map(([key, value]) => [key, value.title])),
+  investigation: '双批次调查', recalls: '召回处置', complaints: '门店投诉', tasks: '门店核查'
 }
-
+export const workspaces = {
+  QUALITY: ['investigation', 'recalls'],
+  WAREHOUSE: ['receipt', 'production', 'shipment', 'recalls'],
+  STORE: ['complaints', 'tasks']
+}
+export const categoryLabels = { RAW: '原料', SEMI: '半成品', FINISHED: '成品' }
+export const recallHref = number => '#/recalls/' + encodeURIComponent(number)
+export const taskHref = id => '#/tasks/' + encodeURIComponent(id)
+export function documentHref(type, number, line) {
+  return '#/documents/' + type + '/' + encodeURIComponent(number) + (line ? '?line=' + encodeURIComponent(line) : '')
+}
 export function readRoute() {
-  const parts = location.hash.replace(/^#\/?/, '').split('/')
-  if (parts.length === 1 && !parts[0]) return { type: 'receipt' }
-  if (parts.length === 1 && Object.hasOwn(operations, parts[0])) return { type: parts[0] }
-  if (parts.length === 3 && parts[0] === 'documents' && Object.hasOwn(operations, parts[1]) && parts[2]) {
-    try {
-      return { type: parts[1], documentNo: decodeURIComponent(parts[2]) }
-    } catch {
-      return null
+  const [path, search] = location.hash.replace(/^#\/?/, '').split('?')
+  const parts = path.split('/')
+  if (!path) return { type: 'home' }
+  if (parts.length === 1 && Object.hasOwn(labels, parts[0])) return { type: parts[0] }
+  try {
+    if (parts.length === 2 && ['recalls', 'tasks', 'investigation'].includes(parts[0]) && parts[1]) {
+      return { type: parts[0], number: decodeURIComponent(parts[1]) }
     }
-  }
+    if (parts.length === 3 && parts[0] === 'documents' && Object.hasOwn(operations, parts[1]) && parts[2]) {
+      const line = Number(new URLSearchParams(search).get('line'))
+      return { type: parts[1], documentNo: decodeURIComponent(parts[2]), line: line > 0 ? line : null }
+    }
+  } catch { return null }
   return null
 }

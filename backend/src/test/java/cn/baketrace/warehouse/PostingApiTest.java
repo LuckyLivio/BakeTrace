@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa", "spring.datasource.password="
 })
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(WarehouseTestSession.class)
 class PostingApiTest {
     @Autowired MockMvc http;
     @Autowired ObjectMapper json;

@@ -10,3 +10,5 @@ node_modules/
 dist/
 target/
 *.log
+
+__pycache__/

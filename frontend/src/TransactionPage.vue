@@ -3,7 +3,7 @@ import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { requestJson } from './api.js'
 import BatchLookup from './BatchLookup.vue'
 import LineItem from './LineItem.vue'
-import { categoryLabels, documentHref, operations } from './navigation.js'
+import { categoryLabels, documentHref, operations, recallHref } from './navigation.js'
 
 const props = defineProps({ type: { type: String, required: true } })
 const isReceipt = props.type === 'receipt'
@@ -24,6 +24,7 @@ const catalogBusy = ref(false)
 const catalogError = ref('')
 const posting = ref(false)
 const error = ref('')
+const frozen = ref(null)
 const confirmed = ref(null)
 const revision = ref(0)
 const lookupPanel = ref(null)
@@ -32,6 +33,7 @@ let requestId = ''
 watch(form, () => {
   requestId = ''
   error.value = ''
+  frozen.value = null
   confirmed.value = null
 }, { flush: 'sync' })
 
@@ -83,6 +85,7 @@ function payload() {
 
 async function post() {
   if (posting.value || confirmed.value) return
+  frozen.value = null
   error.value = validate()
   if (error.value) return
   posting.value = true
@@ -99,6 +102,11 @@ async function post() {
     lookupPanel.value?.refresh()
   } catch (e) {
     error.value = e.message
+    if (e.status === 409 && e.data?.code === 'LOT_FROZEN') {
+      frozen.value = e.data
+      revision.value++
+      lookupPanel.value?.refresh()
+    }
   } finally {
     posting.value = false
   }
@@ -161,7 +169,14 @@ async function post() {
             </table>
           </div>
         </fieldset>
-        <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+        <div v-if="error" class="notice error" role="alert">
+          <template v-if="frozen">
+            <strong class="freeze-tag">{{ isProduction ? '投料被拦截' : '出库被拦截' }}</strong>
+            批号 {{ frozen.lotNo }} 已冻结，本单未扣库存。
+            <a v-if="frozen.recallNo" :href="recallHref(frozen.recallNo)" data-testid="frozen-recall">召回单 {{ frozen.recallNo }}</a>
+          </template>
+          <template v-else>{{ error }}</template>
+        </div>
         <div v-if="confirmed" class="notice success" role="status">
           <span class="check" aria-hidden="true">✓</span>
           <div><strong>{{ documentName }}已过账</strong>

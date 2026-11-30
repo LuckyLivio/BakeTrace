@@ -56,7 +56,7 @@ defineExpose({ lookup, refresh })
           <dl>
             <div><dt>品种</dt><dd>{{ row.itemName }}</dd></div>
             <div><dt>在仓数量</dt><dd class="record-qty">{{ row.onHand }} <small>{{ row.unit }}</small></dd></div>
-            <div v-if="row.status"><dt>批次状态</dt><dd>{{ { OPEN: '正常', HELD: '已冻结' }[row.status] || row.status }}</dd></div>
+            <div v-if="row.status"><dt>批次状态</dt><dd :class="{ 'freeze-tag': row.status === 'HELD' }">{{ { OPEN: '正常', HELD: '已冻结' }[row.status] || row.status }}</dd></div>
             <div v-if="row.sourceNo || row.receiptNo"><dt>来源单据</dt><dd>
               <a :href="documentHref(row.sourceType === 'PRODUCTION' ? 'production' : 'receipt', row.sourceNo || row.receiptNo)">{{ row.sourceNo || row.receiptNo }}</a>
             </dd></div>
