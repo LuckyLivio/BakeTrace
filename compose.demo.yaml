@@ -1,0 +1,41 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: baketrace
+      MYSQL_USER: ${DB_USER:?请设置数据库应用账号}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?请设置数据库应用密码}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请设置数据库管理密码}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -Nse 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:mysql://mysql:3306/baketrace
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      BT_WAREHOUSE_PASSWORD: ${BT_WAREHOUSE_PASSWORD:-}
+      BT_QC_PASSWORD: ${BT_QC_PASSWORD:-}
+      BT_EAST_PASSWORD: ${BT_EAST_PASSWORD:-}
+      BT_WEST_PASSWORD: ${BT_WEST_PASSWORD:-}
+
+  web:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-5175}:80"
+
+volumes:
+  mysql_data:

@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .local/
+.baketrace-demo/
 .DS_Store
 
 # Generated dependencies and builds

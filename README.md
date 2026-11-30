@@ -2,22 +2,66 @@
 
 连锁烘焙食品批次追溯与召回系统。品控员从两家门店的投诉查到共同原料，沿实际投料单追踪间接受影响的成品，确认召回后冻结仓余并向门店下发核查任务。中文页面使用 Vue 3 + Vite，后端使用 Spring Boot 3 + MyBatis，业务数据保存在 MySQL 8 InnoDB。[业务设计与完整演示账本](docs/phase-01-design.md)
 
-## 本机启动
+## 首次启动
 
-准备 JDK 17、Maven 3.9、Node.js 22.12+、npm 和 Python 3.9+。已有 MySQL 8 或 Docker Compose 二选一。取得源码后，以下命令都从仓库根目录执行。
+需要已启动的 Docker 引擎、Docker Compose v2、Python 3.9 或更高版本和浏览器。首次构建需要联网下载镜像和依赖。取得私有仓库访问权限后执行以下命令；收到源码 ZIP 的同学可以直接解压，在含有 README 的目录执行最后一行。
 
-1. 首次克隆后准备本机配置。已有 `.env` 时复用原文件。
+```sh
+git clone https://github.com/LuckyLivio/BakeTrace.git
+cd BakeTrace
+python3 scripts/start-demo.py
+```
 
-   ```sh
-   git clone https://github.com/LuckyLivio/BakeTrace.git
-   cd BakeTrace
-   test -f .env || cp .env.example .env
-   python3 scripts/setup-demo-accounts.py
+Windows 可将 `python3` 换成 `py -3`。启动器会生成本机凭据、启动 MySQL 8 与 Java 后端和中文前端，并通过业务接口准备一轮 `DEMO-` 样例。看到调查编号和批号后，打开 [本机工作台](http://127.0.0.1:5175/)。
+
+| 窗口 | 账号 | 密码位置 |
+| --- | --- | --- |
+| 普通窗口 · 品控 | `qc` | 本地 `.baketrace-demo/.env` 的 `BT_QC_PASSWORD` |
+| 无痕窗口 · 仓库 | `warehouse` | 同一文件的 `BT_WAREHOUSE_PASSWORD` |
+
+店员账号为 `east`、`west`，密码分别见同一文件的 `BT_EAST_PASSWORD`、`BT_WEST_PASSWORD`。普通窗口和无痕窗口分别保存登录身份，同一窗口里的两个标签会共用身份。
+
+在同一源码目录运行 `python3 scripts/start-demo.py --stop` 即可停机并保留数据卷；下次运行原启动命令可查回原单。请保留本地凭据。想重新演示确认召回，使用新前缀，例如 `python3 scripts/start-demo.py --prefix SHOW2-`。每次以脚本实际输出的调查号和完整批号为准。
+
+## 单人答辩操作表
+
+开发小组共三人，由一名讲者全程切换两个窗口。PPT 加软件演示总目标 **3 分 40 秒**，计划给 PPT **2 分 10 秒**，软件演示 **90 秒**。讲者排练后填写实际用时（PPT ______，软件 ______，合计 ______）。
+
+上场前，在品控窗口打开本轮调查；在仓库窗口选东店，填入启动器输出的间接影响链末端批号（如 `DEMO-CA03`）和 3 件，保持此页。下表用批号末段指代本轮实际批号。
+
+| 计划时段 | 讲者说什么 | 在哪个窗口操作 | 屏幕出现什么 |
+| --- | --- | --- | --- |
+| 0–15 秒 | “东店投诉可颂，西店投诉曲奇。没有收到投诉的这批蛋糕能发吗？” | 品控窗口，指出两条投诉 | 东店 CR01、西店 CK02 和各自的原出库单。 |
+| 15–45 秒 | “共同原料是这批黄油。它先进入奶油馅，这锅馅又进了蛋糕。” | 品控窗口，勾选 B17，追踪到 CA03，点开一条生产单行后返回 | B17 → F03 → CA03；两段分别对应 1500 g 黄油和 3000 g 奶油馅。原单高亮对应的行，返回后仍保留所选路径。 |
+| 45–60 秒 | “核实原单后确认召回。仓库冻结剩余成品，门店核查已经发出的数量。” | 品控窗口，填写理由，确认并打开召回单 | CA03 一行依次为仓库 16、东店 8、西店 6 件；合计 56、51、53 件。 |
+| 60–90 秒 | “这张出库单提前填好了，现在提交也会被拦。同款另一批蛋糕仍可发货。” | 切回仓库旧页，提交 3 件；将同一行换成 `lots.CA04`、1 件，再提交 | 首次提交保留东店、批号和 3 件，提示冻结并链接本轮召回单。换批后显示成功出库单号，打开可见东店实发 1 件。 |
+
+| 成品批次 | 仓库冻结（件） | 东店应核查（件） | 西店应核查（件） |
+| --- | ---: | ---: | ---: |
+| CR01 可颂 | 20 | 18 | 12 |
+| CK02 曲奇 | 20 | 25 | 35 |
+| CA03 奶油蛋糕 | 16 | 8 | 6 |
+| **合计** | **56** | **51** | **53** |
+
+原料 B17 冻结 1700 g，半成品 F03 冻结 500 g。正常蛋糕 CA04 使用 B18 → F04，发 1 件后余 13 件。门店人员可另行登录「门店核查」填写实收、尚存、已售和差异说明。
+
+本次从源码 ZIP 解压启动，使用独立的原生 MySQL 8.4.13 空库和前缀 `DEMO-`。调查 1 关联东店 TS-1、西店 TS-2。SC-3 第 1 行和 SC-5 第 1 行串起黄油、奶油馅和蛋糕。确认后生成 ZH-1，旧页提交 3 件返回 HTTP 409 / `LOT_FROZEN`，改发正常蛋糕 1 件生成 CK-3。以下三张投影截图均来自这一轮。[调查与投料原单](docs/images/delivery-investigation.png) · [召回对账](docs/images/delivery-recall.png) · [旧出库页首次提交被拦](docs/images/delivery-blocked.png)
+
+## 分开启动前后端（开发方式）
+
+准备 MySQL 8、JDK 17 或已验证的 JDK 24、Maven 3.9、Node.js 22.12+、npm 和 Python 3.9+。在源码目录运行 `python3 scripts/setup-demo-accounts.py` 生成本机开发配置 `.env`。已有配置会保留。分开启动使用此文件中的密码。
+
+1. **数据库**。可以用 `docker compose up -d --wait mysql` 启动开发用 MySQL，默认地址为 `127.0.0.1:13306`。若使用自己的 MySQL 8，请先在空库中为应用创建业务库和账号，例如用管理员账号执行以下 SQL，将密码占位符换成新生成的 `DB_PASSWORD`。
+
+   ```sql
+   CREATE DATABASE baketrace CHARACTER SET utf8mb4;
+   CREATE USER 'baketrace'@'127.0.0.1' IDENTIFIED BY '换成本机的DB_PASSWORD';
+   GRANT ALL PRIVILEGES ON baketrace.* TO 'baketrace'@'127.0.0.1';
    ```
 
-   使用 Compose 时，在 `.env` 填入 `DB_PASSWORD` 和 `MYSQL_ROOT_PASSWORD`，两项可各用一次 `openssl rand -hex 24` 生成，然后运行 `docker compose up -d --wait`。默认端口为 `127.0.0.1:13306`，数据库使用持久卷。已有 MySQL 8 时，准备 UTF-8 业务库，授予应用账号该库的建表、修改表和读写权限，填写 `DB_URL`、`DB_USER`、`DB_PASSWORD`。Flyway 会在后端启动时升级已有数据表。
+   编辑 `.env`，让 `DB_URL`、`DB_USER`、`DB_PASSWORD` 对应该实例。例如本机监听 3306 时，使用 `DB_URL='jdbc:mysql://127.0.0.1:3306/baketrace'`。Flyway 在后端启动时自动建表。
 
-2. 在终端一载入连接和账号配置，启动后端。在新终端运行后面的演示脚本时，也先执行这里的前两行。
+2. **Java 后端**。在终端一从仓库根目录载入配置，运行 Spring Boot。下面的环境变量命令适用于 sh、bash 和 zsh；请用 `mvn -v` 核对 Maven 所用的 JDK。
 
    ```sh
    . ./.env
@@ -25,58 +69,15 @@
    mvn -f backend/pom.xml spring-boot:run
    ```
 
-3. 在终端二启动前端，浏览器打开 [BakeTrace 工作台](http://127.0.0.1:5173/)。
+3. **前端与样例**。在终端二运行以下命令，打开 [开发工作台](http://127.0.0.1:5173/)。在终端三载入步骤 2 的同一组变量，运行 `python3 scripts/prepare-demo.py --prefix DEMO-`。这些批号和单号来自本机业务数据库。
 
    ```sh
-   (cd frontend && npm ci && npm run dev)
+   cd frontend
+   npm ci
+   npm run dev
    ```
 
-| 登录账号 | 本机密码所在字段 | 页面操作 |
-| --- | --- | --- |
-| `warehouse` | `BT_WAREHOUSE_PASSWORD` | 原料入库、生产投料、成品出库、查看召回单 |
-| `qc` | `BT_QC_PASSWORD` | 双批次调查、核对原始单据、确认召回、查看门店回执 |
-| `east` | `BT_EAST_PASSWORD` | 东店登记投诉、核查本店任务、提交回执 |
-| `west` | `BT_WEST_PASSWORD` | 西店登记投诉、核查本店任务、提交回执 |
-
-密码由上面的脚本分别生成，保存在 Git 忽略的 `.env`。首次启动后端时创建账号，数据库保存加盐密码哈希，后续重启复用这些账号。答辩时可用两个独立浏览器会话分别登录仓管和品控，保留仓管的出库页面。
-
-本机实测使用 MySQL 8.4.13 与 JDK 24，编译目标为 Java 17。本机已有的独立 MySQL 实例停止后可从仓库根目录执行 `.local/mysql84/server/bin/mysqld --defaults-file="$PWD/.local/mysql84/my.cnf" --daemonize`。若调整后端 `SERVER_PORT`，同时更新 Vite 的 `BAKETRACE_API_TARGET` 与脚本的 `API_BASE`，例如 `http://127.0.0.1:8081` 和 `http://127.0.0.1:8081/api`。
-
-## 三人答辩演示（软件操作约 90 秒）
-
-上场前，在已载入环境变量的终端为本轮准备一个新前缀。脚本通过 Java 接口建立原料、生产、出库和投诉的实际单据，输出本轮的 `investigationId`、完整批号 `lots` 和两张投诉单 `complaints`。同一前缀重跑会打开原调查，已确认的召回也会保留。
-
-```sh
-python3 scripts/prepare-demo.py --prefix "SHOW-$(date +%m%d%H%M%S)-"
-```
-
-使用普通窗口和无痕窗口分别登录 `qc` 和 `warehouse`。品控在「双批次调查」打开脚本返回的调查编号。仓管在「仓库出库」选东店，粘贴 `lots.CA03` 的完整批号，填 3 件，保留页面到第三段再提交。下表用批号末段表示本轮的相应批次。
-
-| 谁操作 / 计划时段 | 说什么 | 操作及屏幕上应看到什么 |
-| --- | --- | --- |
-| 成员一 · 0–15 秒 | “东店投诉可颂，西店投诉曲奇。没有收到投诉的这批蛋糕能发吗？” | 指出两条投诉摘要中的门店、品名和批号 CR01、CK02。 |
-| 成员二 · 15–60 秒 | “两批都用了这批黄油。黄油进了奶油馅，这锅馅又进了蛋糕。” | 勾选 B17，沿 B17 → F03 → CA03 点开生产单，看高亮的行号和用量。返回调查，填写核实理由，确认召回并打开对账表，指出 CA03 的 16、8、6 件。 |
-| 成员三 · 60–90 秒 | “刚才填的 3 件已被冻结。换用另一锅馅的蛋糕可以发。” | 切回仓管旧页，点击「确认出库」，指出保留的 3 件和关联召回单。把同一行改为 CA04、1 件，提交后打开新出库单，展示东店实发 1 件。 |
-
-小组排练后填写人工讲解实际用时（第 1 轮 ______ 秒，第 2 轮 ______ 秒）。
-
-本机已用两个独立登录会话连续走完下列两轮。两轮旧页都保留了东店、原批号和 3 件；查看原始生产单后返回，仍选中先前的原料和目标批次。
-
-| 实测尺寸与批号前缀 | 调查 / 投诉 | 旧页提交 CA03 的结果 | CA04 发 1 件 |
-| --- | --- | --- | --- |
-| 1366×768 · `D5-` | 调查 5，TS-10 / TS-11 | HTTP 409，关联 ZH-5 | CK-18，东店 |
-| 390×844 · `BAKETRACE-2026-DEMO-` | 调查 6，TS-12 / TS-13 | HTTP 409，关联 ZH-6 | CK-19，东店 |
-
-| 成品批次 | 本次冻结（件） | 东店核查（件） | 西店核查（件） |
-| --- | ---: | ---: | ---: |
-| CR01 可颂 | 20 | 18 | 12 |
-| CK02 曲奇 | 20 | 25 | 35 |
-| CA03 奶油蛋糕 | 16 | 8 | 6 |
-| 合计 | 56 | 51 | 53 |
-
-原料 `B17` 冻结 1700 g，半成品 `F03` 冻结 500 g。未受影响的 `CA04` 由 `B18 → F04` 生产，从 14 件发 1 件后余 13 件。门店人员可从「门店核查」填写回执。历史召回 `ZH-4` 的确认快照仍为东店应核查 51 件；其回执实收 50 件，展开可查看少 1 件的原因。
-
-在「直接比较批号」中，`CR01` 与 `CA04` 没有共同原料，两侧都可以展开来源。`CA03` 与 `CA04` 共有 `E01`、`M01`、`W13`。同时勾选 `E01` 和 `M01` 后，`CA03` 的直接投料和经过 `F03` 的投料都可打开原单，东店的 8 件只计一次。[调查证据路径](docs/images/phase-05-investigation.png) · [召回数量对账](docs/images/phase-05-recall.png) · [旧出库页拦截](docs/images/phase-05-blocked.png)
+默认后端地址为 `http://127.0.0.1:8080`。若端口被占用，可在启动后端时指定 `SERVER_PORT`，前端设置 `BAKETRACE_API_TARGET=http://127.0.0.1:<后端端口>` 并运行 `npm run dev -- --port <前端端口>`；样例脚本设置 `API_BASE=http://127.0.0.1:<后端端口>/api`。停止开发服务时，在前后端终端分别按 Ctrl+C；通过 Compose 启动的开发数据库可用 `docker compose stop mysql` 停止。
 
 ## 两种 MySQL 提交顺序
 
@@ -107,6 +108,12 @@ mvn -f backend/pom.xml package
 (cd frontend && npm ci && npm run build)
 ```
 
-后端自动化测试使用隔离的 H2 内存库，覆盖登录权限、单据幂等、事务回滚与召回并发。可执行 JAR 在 `backend/target/baketrace-0.1.0.jar`，前端静态文件在 `frontend/dist/`。
+后端自动化测试使用 MockMvc、实际服务与隔离的 H2 内存库，覆盖登录权限、单据幂等、事务回滚与召回并发。项目未使用 Mockito 的 inline mock，测试依赖已排除 Mockito。Oracle JDK 24、Maven 3.9.9 上，标准测试和打包各通过 31 项；在禁用 JVM 动态代理加载与 attach 的条件下也通过了 31 项。编译目标为 Java 17。可执行 JAR 在 `backend/target/baketrace-0.1.0.jar`，前端静态文件在 `frontend/dist/`。
 
-已有验收数据可继续按号回查。第二阶段的 `QA-P2-20261130-01` 对应入库单 RK-1、黄油 5000 g。第三阶段的 SC-1、SC-2 记录黄油制馅、奶油馅投入蛋糕的两次生产，CK-1 向东店发出 3 件，蛋糕仓余 7 件。[原料查询截图](docs/images/phase-03-receipt.png) · [生产单截图](docs/images/phase-03-production.png)
+## 导出源码 ZIP
+
+在克隆目录执行下列命令，从当前提交导出源码、迁移、配置模板、演示脚本和截图。本机密码、数据卷和构建目录仅留在本机。接收者解压后进入 `BakeTrace` 文件夹，即可按本文首节启动。
+
+```sh
+git archive --format=zip --prefix=BakeTrace/ --output=../BakeTrace-source.zip HEAD
+```
