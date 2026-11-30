@@ -1,0 +1,12 @@
+# Machine-local credentials and runtime data
+.env
+.env.*
+!.env.example
+.local/
+.DS_Store
+
+# Generated dependencies and builds
+node_modules/
+dist/
+target/
+*.log
