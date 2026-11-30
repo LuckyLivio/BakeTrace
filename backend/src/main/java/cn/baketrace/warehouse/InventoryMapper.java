@@ -13,7 +13,8 @@ import org.apache.ibatis.annotations.Select;
 public interface InventoryMapper {
     record Item(long id, String name, String unit) {}
 
-    record Lot(String itemName, String lotNo, @JsonIgnore BigDecimal stockQuantity, String unit, String receiptNo) {
+    record Lot(String itemName, String lotNo, @JsonIgnore BigDecimal stockQuantity, String unit,
+               String receiptNo, String category, String sourceNo, String sourceType, String status) {
         @JsonProperty("onHand")
         public String onHand() {
             return stockQuantity.stripTrailingZeros().toPlainString();
@@ -40,10 +41,15 @@ public interface InventoryMapper {
     int countLot(String lotNo);
 
     @Select("""
-            SELECT i.name, l.lot_no, l.on_hand, i.unit, r.receipt_no
+            SELECT i.name, l.lot_no, l.on_hand, i.unit, r.receipt_no, i.category,
+                   COALESCE(r.receipt_no, p.document_no) AS source_no,
+                   CASE WHEN r.id IS NOT NULL THEN 'RECEIPT'
+                        WHEN p.id IS NOT NULL THEN 'PRODUCTION' END AS source_type,
+                   l.status
             FROM lot l
             JOIN item i ON i.id = l.item_id
-            JOIN receipt r ON r.lot_id = l.id
+            LEFT JOIN receipt r ON r.lot_id = l.id
+            LEFT JOIN production p ON p.output_lot_id = l.id
             WHERE l.lot_no = #{lotNo}
             """)
     List<Lot> findLot(String lotNo);

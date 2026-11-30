@@ -19,10 +19,11 @@ class ApiErrors {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorView> malformedBody(HttpMessageNotReadableException ex) {
         if (ex.getCause() instanceof JsonMappingException mapping
-                && mapping.getPath().stream().anyMatch(field -> "quantity".equals(field.getFieldName()))) {
-            return businessError(ApiProblem.invalid("INVALID_QUANTITY", "入库量须填写有效数字"));
+                && mapping.getPath().stream().anyMatch(field -> "quantity".equals(field.getFieldName())
+                        || "outputQuantity".equals(field.getFieldName()))) {
+            return businessError(ApiProblem.invalid("INVALID_QUANTITY", "数量须填写有效数字"));
         }
-        return businessError(ApiProblem.invalid("INVALID_REQUEST", "请检查入库字段和 JSON 格式"));
+        return businessError(ApiProblem.invalid("INVALID_REQUEST", "请检查单据字段和 JSON 格式"));
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

@@ -92,13 +92,12 @@ class ReceiptApiTest {
 
     @Test
     void onlyRegisteredRawItemsCanBeReceived() throws Exception {
-        jdbc.update("INSERT INTO item (id, name, category, unit) VALUES (2, '曲奇', 'FINISHED', '件')");
-        for (long itemId : new long[] {2, 999}) {
+        for (long itemId : new long[] {3, 999}) {
             var request = new ReceiptRequest(itemId, "BT-CATEGORY", BigDecimal.TEN, "PO-1", "REQ-CATEGORY");
             http.perform(post("/api/receipts").contentType(APPLICATION_JSON).content(json.writeValueAsBytes(request)))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ITEM"));
         }
-        http.perform(get("/api/items")).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get("/api/items")).andExpect(jsonPath("$[?(@.id == 3)]").isEmpty());
         http.perform(get("/api/lots").param("lotNo", "BT-CATEGORY")).andExpect(content().json("[]"));
     }
 

@@ -19,4 +19,8 @@ class ApiProblem extends RuntimeException {
     static ApiProblem conflict(String code, String message) {
         return new ApiProblem(HttpStatus.CONFLICT, code, message);
     }
+
+    static ApiProblem notFound(String code, String message) {
+        return new ApiProblem(HttpStatus.NOT_FOUND, code, message);
+    }
 }
